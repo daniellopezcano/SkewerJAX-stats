@@ -1,0 +1,31 @@
+SkewerJAX-stats includes third-party data and uses third-party code that it does not distribute.
+
+1. The DESI DR1 Lyman-alpha P1D (skewerjax_stats/reference_data.py, P1D_DESI_DR1)
+
+   The measurements of Fig. 1 of Chaves-Montero et al., "Cosmological analysis of the DESI DR1 Lyman-alpha 1D power
+   spectrum" (DESI Collaboration), at z = 2.2 to 4.2, read from the vector paths of the published figure, with the
+   half-length of every error bar. They are drawn next to the simulated P1D in notebooks 02 and 04 for a visual
+   comparison and enter no computation. The values are those of the authors; cite their paper when showing them.
+
+2. The ForestFlow P_3D / P_lin (skewerjax_stats/reference_data.py, P3D_PLIN_FORESTFLOW)
+
+   The "Simulation" points of Fig. 1 of Chaves-Montero et al., "ForestFlow: predicting the Lyman-alpha forest clustering
+   from linear to nonlinear scales" (arXiv:2409.05682): P_3D(k, mu) / P_lin(k) of the central simulation at z = 3 in four
+   mu wedges, read from the vector paths of the published figure. They are drawn next to the ratio of the simulated P_3D
+   to the linear P in notebook 04 for a visual comparison and enter no computation. The values are those of the authors;
+   cite their paper when showing them.
+
+3. The DESI DR1 mean flux (skewerjax_stats/reference_data.py, MEAN_FLUX_DESI_DR1)
+
+   The mean transmitted flux of Lyman-alpha at z = 2.2 to 4.2 (the table of the IGM parameters) and the amplitude of the
+   Lyman-alpha-Si III contamination at z = 2.2 and 4.2 (the table of the contaminant parameters) of the baseline fit of
+   Chaves-Montero et al., "Cosmological analysis of the DESI DR1 Lyman-alpha 1D power spectrum" (arXiv:2601.21432),
+   typed from the paper's tables. Notebook 04 uses them, with a Si III mean flux derived from them
+   (mean_flux_desi_dr1), as the external mean flux of the overflux. The values are those of the authors; cite their
+   paper when using them.
+
+4. CLASS (https://github.com/lesgourg/class_public), optional
+
+   skewerjax_stats.linear_theory calls CLASS through its Python wrapper classy for the linear matter power spectrum.
+   CLASS is not part of this repository: pip downloads and builds it from PyPI (environment.yml), and it keeps its own
+   licence.

@@ -1,0 +1,71 @@
+# Continuous integration on every push and pull request, on a clean GitHub runner: no simulation snapshots, no GPU, a
+# few cores. Two jobs side by side, a few minutes each (README, "How to verify"):
+#
+#   lint   the pre-commit hooks on every file (ruff, nbstripout, YAML / TOML / JSON, end of file, large files, ...);
+#   tests  tests/check.py and the test suite, in float32 and in float64 (a matrix), on
+#          SkewerJAX-core checked out next to this repository.
+#
+# The checks that need the TNG snapshots or a GPU are in full.yml, run on demand only.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # a newer push to the same branch cancels the run in progress
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAX_PLATFORMS: cpu
+  SKEWERJAX_DATA: /nonexistent # no snapshots on the runner: check.py skips its TNG step
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Install pre-commit
+        run: pip install pre-commit==4.7.0
+      - name: Pre-commit hooks on every file
+        run: pre-commit run --all-files --show-diff-on-failure
+
+  tests:
+    name: tests (${{ matrix.precision }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        precision: [float32, float64]
+    env:
+      SKEWERJAX_PRECISION: ${{ matrix.precision }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: SkewerJAX-core, next to this repository
+        run: git clone --depth 1 "https://github.com/${{ github.repository_owner }}/SkewerJAX-core.git" ../SkewerJAX-core
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install (SkewerJAX-core, and this package with CLASS, editable)
+        run: pip install -e ../SkewerJAX-core -e ".[dev,class]"
+      - name: Quick check (tests/check.py; its TNG step skips without the data)
+        if: matrix.precision == 'float32'
+        run: python tests/check.py
+      - name: The test suite
+        run: pytest -rs --durations=10

@@ -1,0 +1,47 @@
+# Python build and run artefacts
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+pip-wheel-metadata/
+
+# notebooks: checkpoints, and executed copies written next to them (the notebooks are committed with outputs cleared)
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+
+# tools: caches and reports
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# environments
+.venv/
+venv/
+.env
+
+# third-party sources cloned by hand, e.g. to build CLASS from source
+external/
+
+# data and caches written by the code (the snapshots live outside the repository: $SKEWERJAX_DATA)
+.jax_cache/
+jax_cache/
+*.xla_dump/
+
+# editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# bookkeeping of Claude Code tasks (progress notes, logs, scratch copies): never versioned
+.claude_task/
+.claude_tmp/

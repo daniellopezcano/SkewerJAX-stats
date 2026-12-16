@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skewerjax-stats"
+version = "0.1.0"
+description = "Summary statistics of absorption along skewers (P1D, xi1D, P and xi in 3D, wedges, the decomposition by order and term), built on SkewerJAX."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Daniel Lopez Cano" }]
+keywords = ["cosmology", "Lyman-alpha forest", "power spectrum", "correlation function", "JAX"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Astronomy",
+  "Topic :: Scientific/Engineering :: Physics",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+]
+# skewerjax: SkewerJAX-core, installed from the sibling folder (pip install -e ../SkewerJAX-core; environment.yml does it);
+# it brings jax, numpy, scipy and matplotlib with the bounds it is validated with. classy (CLASS, for linear_theory) is
+# optional: the extra "class", compiled by pip (gcc and make).
+dependencies = ["skewerjax>=0.1.0", "tqdm>=4.66"]
+
+[project.optional-dependencies]
+notebooks = ["jupyter>=1.1.1", "ipykernel>=7.2.0", "ipympl>=0.10.0", "nbformat>=5.10.4", "nbconvert>=7.17.1"]
+class = ["classy>=3.3,<3.4.5"]  # 3.4.5 deprecates Class.pk_lin
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.17", "pre-commit>=4", "nbstripout>=0.8", "nbformat>=5.10.4"]
+
+[tool.setuptools.packages.find]
+include = ["skewerjax_stats*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+markers = ["gpu: needs a GPU visible to JAX, JAX_PLATFORMS=cuda,cpu (skipped without one)"]
+filterwarnings = ["ignore::DeprecationWarning:jax.*"]
+
+[tool.coverage.run]
+source = ["skewerjax_stats"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+extend-exclude = ["notebooks", "external"]   # notebooks: hand-formatted, nbstripout only; external: third-party sources
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+  "E501",    # the formatter keeps lines at 130; the long ones left are strings and docstrings
+  "E731",    # small lambdas are the house style for one-line helpers
+  "E741",    # `l` is the multipole / line index of the notes
+  "E702",    # `a = ...; b = ...` on one line in the figure code
+  "B023",    # loop variables in lambdas are deliberate where they are evaluated in the same iteration
+  "B905",    # zip() without strict=: the arrays are built with equal lengths
+  "B008",    # immutable defaults in signatures (tuples of edges, frozen options): intended
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]   # the re-exports of the package (__all__)
+"tests/**" = ["E402"]         # imports after the JAX setup (conftest, helpers)
+
+[tool.ruff.lint.isort]
+known-first-party = ["skewerjax_stats"]
+known-third-party = ["skewerjax"]
+known-local-folder = ["helpers", "conftest", "markdown_math"]
+
+[tool.ruff.format]
+quote-style = "double"
