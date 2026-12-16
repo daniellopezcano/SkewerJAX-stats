@@ -499,3 +499,16 @@ def test_the_forestflow_reference():
     assert np.allclose(ref["mu_edges"], np.linspace(0, 1, 5)) and len(ref["k"]) == len(ref["ratio"]) == 4
     for k, r in zip(ref["k"], ref["ratio"]):
         assert k.shape == r.shape and np.all(np.diff(k) > 0) and np.all((k > x0) & (k < x1) & (r > y0) & (r < y1))
+
+
+def test_figure_saver(tmp_path):
+    """The current figure under one name, given figures under as many names, the format; a second run replaces the files."""
+    save = pl.figure_saver(tmp_path / "figures" / "nb")
+    figs = [plt.figure(figsize=(2, n)) for n in (1, 2)]
+    for _ in range(2):
+        assert save("last") == tmp_path / "figures" / "nb" / "last.png"
+        save(("a", "b"), figs)
+    assert sorted(f.name for f in (tmp_path / "figures" / "nb").iterdir()) == ["a.png", "b.png", "last.png"]
+    assert pl.figure_saver(tmp_path, fmt="pdf")("c").read_bytes().startswith(b"%PDF")
+    with pytest.raises(ValueError):
+        save(("a", "b"), figs[:1])

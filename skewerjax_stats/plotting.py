@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from pathlib import Path
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -73,6 +74,28 @@ PAIR_COLORS = {  # the pairs of the default lines; a pair keeps its colour whate
     ("SiII-1193", "SiII-1190"): "purple",
 }
 _MARK = dict(ls="-.", lw=1.4)  # the other labelled vertical lines (bin transitions, trusted ranges): ``_mark_lines``
+
+
+def figure_saver(folder, *, fmt: str = "png", dpi: float | None = None):
+    """``save(name, figs=None)``, which writes figures to ``folder`` (created at the first one; relative to the working
+    directory, ``notebooks/`` in the notebooks): the current figure as ``folder/name.fmt``, or the figures ``figs`` under as
+    many names. A file of the same name is replaced. Call it before ``plt.show()``, which closes the figure. Returns the
+    path (the list of paths for several names).
+
+    fmt : any format of ``savefig`` ("png", "pdf", ...). dpi : default that of the style (``savefig.dpi``)."""
+    folder = Path(folder)
+
+    def save(name, figs=None):
+        single = isinstance(name, str)
+        names = [name] if single else list(name)
+        figs = [plt.gcf() if figs is None else figs] if single else list(figs)
+        paths = [folder / f"{n}.{fmt}" for n in names]
+        for path, fig in zip(paths, figs, strict=True):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fig.savefig(path, dpi=dpi, bbox_inches="tight")  # cropped as the notebook shows it
+        return paths[0] if single else paths
+
+    return save
 
 
 def scale_style(kind: str, color=None) -> dict:
@@ -5182,7 +5205,7 @@ def plot_p1d_terms_reference(
     texts on the panel (the labels of the shaded bands); long tick numbers of the horizontal axes tilted by
     ``rotate_ticks`` [deg] (0: never; ``_axes_text_sizes``).
 
-    Returns (figs, axs): lists, one figure and one Axes per order."""
+    Returns (figs, axs): lists, one figure (its label, ``fig.get_label()``: "order2", ...) and one Axes per order."""
     _check_option("y_scale", y_scale, ("log", "symlog"))
     sym = y_scale == "symlog"
     ens, ku, k_max = _kp1d_setup(stats, reference, k_max, k_limits, kms_per_cMpc, unit)
@@ -5225,6 +5248,7 @@ def plot_p1d_terms_reference(
     for n in orders:
         shown, other = drawn[n]
         fig, ax = plt.subplots(figsize=figsize, layout="constrained")
+        fig.set_label(f"order{n}")
         handles = []
         for i, (key, _idx, y, e, b) in enumerate(shown):
             c = PALETTE_CYCLE[i % len(PALETTE_CYCLE)]

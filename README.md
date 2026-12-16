@@ -117,6 +117,12 @@ shows and its parts, keeps its configuration in one or two cells near the top (t
 `N_PIX`, `MEAN`, `MEAN_FLUX`, `MU_EDGES_P`, …), and explains its main figures in a **Reading**. Runtimes and peak memory
 measured headless on an i9-13900KF (32 threads, 125 GB), CPU, with the configurations as committed.
 
+Every figure is also written to `notebooks/figures/<notebook>/` (not in git), as `<section>_<what it shows>.png`: e.g.
+`02_skewer_statistics_toy/D3_overflux_pk_mu_wedges.png`, the wedges of μ of P(k) of the overflux, section D3 of notebook
+02 (`pk`, `xi`: the 3D P and ξ; `p1d`, `xi1d`: those along the skewers). A run replaces the figures of the previous one.
+`figure_saver` (`skewerjax_stats.plotting`), in the first cell of each notebook, sets the folder and the format
+(`fmt="pdf"`).
+
 | notebook | what it demonstrates | runtime | memory | data | was |
 |---|---|---:|---:|---|---|
 | `00_quickstart_statistics` | the statistics on one page: 16 × 16 TNG50-4 skewers (stream pipeline), the overflux, P1D, ξ1D and the Si III model, the decomposition by order, P and ξ on the lattice and the wedges of μ | 17 s | 2.5 GB | TNG50-4 (else a synthetic snapshot) | 00 |
@@ -180,7 +186,7 @@ flowchart LR
 ```
 SkewerJAX-stats/
   skewerjax_stats/    the package (below)
-  notebooks/          the notebooks 00-04 (outputs cleared; the table above)
+  notebooks/          the notebooks 00-04 (outputs cleared; the table above); figures/: the figures they write (not in git)
   tests/              check.py, the pytest suite and its helpers (helpers.py, markdown_math.py)
   docs/               decomposition.md
   .github/workflows/  ci.yml: the hooks, check.py and the tests (float32, float64) on every push; full.yml: with the

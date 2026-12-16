@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The notebooks write every figure to `notebooks/figures/<notebook>/<section>_<what it shows>.png` (ignored by git):
+  `plotting.figure_saver`, called before each `plt.show()`. The figures of `plot_p1d_terms_reference` are labelled by
+  their order (`fig.get_label()`: "order2").
 - Notebooks, configuration: 01 one realisation of 512³ cells (`N_REAL = 1`: no error bars, the χ² with the exact
   covariance only); 02 one box of 512³ cells, 64² skewers, Lyα and Si III; 04 TNG50-2, 220² skewers along y; 4 wedges of P
   in 02 and 04 (Δμ = 1/4, those of ForestFlow), 16 in 01 and 03. The prose quotes the outputs of these configurations.

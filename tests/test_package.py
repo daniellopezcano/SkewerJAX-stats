@@ -137,3 +137,14 @@ def test_the_notebooks_are_clean():
         for c in nb["cells"]:
             if c["cell_type"] == "code":
                 assert c["outputs"] == [] and c["execution_count"] is None, (p.name, c.get("id"))
+
+
+def test_the_notebooks_save_every_figure():
+    """Each ``plt.show()`` follows a ``save(...)``, under names of their own, in the folder of the notebook."""
+    for p in sorted((REPO / "notebooks").glob("*.ipynb")):
+        cells = json.loads(p.read_text())["cells"]
+        code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
+        assert f'save = figure_saver("figures/{p.stem}")' in code, p.name
+        saved = re.findall(r"^[^#\n]*\bsave\((.+)\)(?:;|\n) *plt\.show\(\)", code, flags=re.M)
+        assert saved and len(saved) == len(re.findall(r"^[^#\n]*plt\.show\(\)", code, flags=re.M)), p.name
+        assert len(set(saved)) == len(saved), p.name

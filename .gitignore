@@ -12,6 +12,9 @@ pip-wheel-metadata/
 .ipynb_checkpoints/
 *.nbconvert.ipynb
 
+# the figures the notebooks write, one folder per notebook (skewerjax_stats.plotting.figure_saver)
+notebooks/figures/
+
 # tools: caches and reports
 .pytest_cache/
 .ruff_cache/
