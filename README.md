@@ -5,7 +5,8 @@ around its mean (the overflux δ = T/T̄ − 1 of every line and of their produc
 ξ1D) and, on a lattice of skewers through a periodic box, its three-dimensional ones (P and ξ isotropic, in the plane
 (k⊥, k∥) or (r⊥, r∥), in wedges of μ, and in the axis planes the maps leave out). Every statistic of the total is
 decomposed exactly into the orders and terms of the subset fields of any number of lines (Lyα, Si III, Si II, …), with
-sum rules per bin and per wedge. The same estimators measure the 3D statistics of the density of gas cells (toy fields
+sum rules per bin and per wedge. Where the box is too short to show two lines at their separation, it says so, and
+can read each pair at the true one. The same estimators measure the 3D statistics of the density of gas cells (toy fields
 and simulation snapshots alike) through a mesh with mass assignment and interlacing, against an exact expectation when
 the spectrum is known.
 
@@ -52,7 +53,7 @@ jupyter lab notebooks/00_quickstart_statistics.ipynb
 `environment.yml` pins the validated versions (JAX 0.6.2 with the CUDA 12 plugin, NumPy 1.26; about 7 GB on disk). A
 GPU is optional: the notebooks, the tests and `check.py` run JAX on the CPU unless `JAX_PLATFORMS=cuda,cpu` is set. The
 simulation snapshots are optional too: set `SKEWERJAX_DATA` to their folder (*Data and paths*); without them notebooks
-00, 01 and 02 run, and `check.py` and the tests skip what needs them. After a `git pull` of either repository nothing
+00, 01, 02 and 05 run, and `check.py` and the tests skip what needs them. After a `git pull` of either repository nothing
 needs reinstalling (editable).
 
 **Without conda**, in a Python 3.11 environment, from this folder:
@@ -68,7 +69,7 @@ out the extra `class`) and everything but notebook 04 works; `pip install classy
 
 ## How to verify
 
-`tests/check.py`, a smoke test of the install and the whole chain, and the pytest suite (`tests/test_*.py`, 151 tests),
+`tests/check.py`, a smoke test of the install and the whole chain, and the pytest suite (`tests/test_*.py`, 174 tests),
 which checks every estimator against exact discrete identities (Parseval, the Wiener–Khinchin pair, the sum rules of
 the decomposition), exact Gaussian expectations and covariances, and brute-force references, in float32 and float64.
 
@@ -86,6 +87,7 @@ No test needs the snapshots, and only the one marked `gpu` needs a GPU. The test
 | `tests/check.py` | install, toy chain (τ → overflux → P1D, ξ1D, orders), TNG50-4 cells through the mesh |
 | `tests/test_statistics.py` | the overflux and its means, P1D, ξ1D, P3D, the bins, the theory helpers, the toy boxes on a lattice, `jit` and `vmap`, the GPU |
 | `tests/test_decomposition.py` | the decomposition by order and term in 1D and 3D, its sum rules, the density on a lattice |
+| `tests/test_line_lags.py` | pairs of lines at their true separation: the peaks in 1D and 3D, that only the lags change, every warning |
 | `tests/test_fields.py` | the mesh (assignment, interlacing, window, alias sum), the field statistics, the wedges of P, the lattice path |
 | `tests/test_plotting.py` | every figure of the notebooks draws the numbers it is given, from small inputs; the folding of the BAO and line-pair scales |
 | `tests/test_package.py` | the import graph, the pipeline (`dag.STATS_DAG`) against the code and this README, the notebooks (their names in the documentation, clean, their math) |
@@ -108,6 +110,7 @@ python tests/check.py && pytest                        # the tests job (and agai
 | document | what it holds |
 |---|---|
 | `docs/decomposition.md` | the exact decomposition of the total overflux and of its two-point statistics into orders and terms, the mean modes, the sum rules |
+| `docs/line_lags.md` | pairs of lines in a periodic box: the folded separations and their warnings, ξ at the true ones, what the box cannot give |
 | `CHANGELOG.md` | the changes; `NOTICE`: the third-party data (the DESI DR1 P1D and mean flux, ForestFlow's P_3D / P_lin) and the optional CLASS; `LICENSE`: MIT |
 
 ## Notebooks
@@ -130,6 +133,7 @@ Every figure is also written to `notebooks/figures/<notebook>/` (not in git), as
 | `02_skewer_statistics_toy` | 64² skewers through a toy box, step by step: τ, the normalisation and the overflux, the density on the skewers against its exact expectation, P1D, ξ1D, P and ξ in 3D, the maps and wedges, DESI DR1, the decomposition by order and term in 1D and in the wedges | 2 min | 26 GB | — | 10 |
 | `03_field_statistics_tng` | the statistics of 01 of the gas cells of TNG50-4 (H I, Si III, the gas), real and redshift space, the BAO images of a small box | 2 min | 8 GB | TNG50-4 | 09 |
 | `04_skewer_statistics_tng` | the statistics of 02 on 220² skewers through TNG50-2 (one line of sight; τ only, rescaled to the DESI DR1 mean flux; Part C, the density, is 02's only), with the linear P(k) of CLASS, P(k, μ) / P_lin beside ForestFlow's | 3.5 min | 38 GB | TNG50-2 | 11 |
+| `05_line_lags_periodic_box` | the shifts of the lines in a periodic box, compared on one toy box: each line on its own axis, on the reference axis without and with the wrap; ξ1D, the map and the wedges on the folded separations and, opt-in, on the true ones, with the warnings; what P1D and P(k, μ) do not notice | 1 min | 5 GB | — | — |
 
 On a smaller machine: `n_cells=256` in 01 and 02 (1 min each, 5 and 7 GB), and `TNG50-4` with a smaller `N_SK` in 04 (their configuration cells).
 
@@ -186,9 +190,9 @@ flowchart LR
 ```
 SkewerJAX-stats/
   skewerjax_stats/    the package (below)
-  notebooks/          the notebooks 00-04 (outputs cleared; the table above); figures/: the figures they write (not in git)
+  notebooks/          the notebooks 00-05 (outputs cleared; the table above); figures/: the figures they write (not in git)
   tests/              check.py, the pytest suite and its helpers (helpers.py, markdown_math.py)
-  docs/               decomposition.md
+  docs/               decomposition.md, line_lags.md
   .github/workflows/  ci.yml: the hooks, check.py and the tests (float32, float64) on every push; full.yml: with the
                       data and a GPU, and the notebooks, on demand on a self-hosted runner
   environment.yml     the conda environment sjx-stats;  pyproject.toml: the package, its extras, ruff and pytest
@@ -207,11 +211,12 @@ skewerjax_stats/              # SkewerJAX-stats: the summary statistics of the f
 ├── fourier.py                # The Fourier conventions of the two-point statistics: lag and mode axes, and the …
 ├── grid3d.py                 # Two-point statistics of a periodic 3D field on a grid, and their exact …
 ├── lattice.py                # Two-point statistics of an ensemble of periodic skewers, from arrays and geometry …
+├── line_lags.py              # The correlation functions of pairs of lines at their true separation in a periodic …
 ├── linear_theory.py          # The linear matter power spectrum of a cosmology from the Boltzmann solver CLASS …
 ├── mesh.py                   # Points on a periodic mesh: mass assignment, interlacing and the window correction …
 ├── orders.py                 # The order-by-order decomposition of the total overflux into its subset terms
 ├── overflux.py               # The transmission T = exp(-tau) and the overflux (flux-contrast) fields delta of …
-├── plotting.py               # The figures of the statistics notebooks (00 to 04), in the style of SkewerJAX-core
+├── plotting.py               # The figures of the statistics notebooks (00 to 05), in the style of SkewerJAX-core
 ├── reference_data.py         # Reference measurements for visual comparisons in the notebooks, and an observed …
 ├── stats_1d.py               # P1D and xi1D of overflux fields: total, per line pair and per order …
 ├── stats_3d.py               # P3D and xi3D of overflux fields on a regular grid of skewers …

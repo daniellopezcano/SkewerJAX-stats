@@ -512,3 +512,61 @@ def test_figure_saver(tmp_path):
     assert pl.figure_saver(tmp_path, fmt="pdf")("c").read_bytes().startswith(b"%PDF")
     with pytest.raises(ValueError):
         save(("a", "b"), figs[:1])
+
+
+# ------------------------------------------------------------------------------------- pairs at their true separation
+
+
+@pytest.fixture(scope="module")
+def line_lags():
+    """Two lines, D = 170 km/s in a period of 240 km/s: (line_xi1d, line_xi3d, the ordinary statistics of the total, the grid)."""
+    from skewerjax_stats import DeltaFieldBuilder, decompose_1d, line_xi1d, line_xi3d, measure_lattice
+
+    nx, nl, box, dv, D = 6, 24, 24.0, 10.0, [0.0, 170.0]
+    grid = lattice_grid(nx, nx, nl, box, box / nx, k_edges=np.linspace(0.3, 0.7, 3), r_edges=np.arange(0, 13.0, 2.0))
+    g = np.exp(np.random.default_rng(0).normal(size=(nx * nx, nl)))
+    tau = np.stack([0.3 * g, 0.2 * np.roll(g, -17, axis=-1)])
+    ov = DeltaFieldBuilder(tau, labels=["a", "b"], mean="global").build()
+    kw = dict(line_ids=IDS[:2], warn=False)
+    one = line_xi1d(decompose_1d(tau, dv, mean="global"), D, **kw)
+    d = np.stack([np.asarray(ov.delta_terms[k]) for k in ("a", "b")])
+    three = line_xi3d(d, ov.C_per_pixel, grid, dv, D, total=ov.total, **kw)
+    return one, three, measure_lattice(np.asarray(ov.total), grid), grid
+
+
+PAIR = pl.pair_color(IDS[:2])
+
+
+def _texts(ax) -> str:
+    return " ".join(t.get_text() for t in ax.texts).replace("\n", " ")
+
+
+def test_xi1d_line_lags(line_lags):
+    one, *_ = line_lags
+    fig, axs = pl.plot_xi1d_line_lags(one)
+    draw(fig)
+    total = axs[0].get_lines()[0]
+    np.testing.assert_allclose(total.get_ydata(), np.roll(one["total"], -12))
+    cross = axs[1].get_lines()[0]
+    np.testing.assert_allclose(cross.get_ydata(), one["crosses"][0])
+    assert cross.get_xdata()[np.argmax(cross.get_ydata())] == 170.0
+    assert 70.0 in np.round(verticals(axs[0], PAIR), 6) and 170.0 in np.round(verticals(axs[1], PAIR), 6)  # folded, true
+    assert "1 of 1 pairs folded" in _texts(axs[0])
+    ens = dict(one, crosses_err=0.1 * np.abs(one["crosses"]))
+    assert pl.plot_xi1d_line_lags(ens)[1][1].collections
+    fig, axs = pl.plot_xi1d_line_lags(dict(one, check=dict(one["check"], note="")))  # nothing to warn of: no note
+    assert "folded" not in _texts(axs[0])
+
+
+def test_xi3d_line_lags(line_lags):
+    _, three, box, grid = line_lags
+    fig, axs = pl.plot_xi_map_line_lags(three, box["xi_map"], grid)
+    draw(fig)
+    left, right = (next(c for c in a.collections if isinstance(c, QuadMesh)) for a in axs)
+    np.testing.assert_allclose(np.ma.filled(left.get_array(), np.nan).ravel(), box["xi_map"].ravel())
+    np.testing.assert_allclose(np.ma.filled(right.get_array(), np.nan).ravel(), three["xi_map_order2"].ravel())
+    assert axs[1].get_ylim()[1] > 17.0 and "folded" in _texts(axs[0])
+    fig, axs = pl.plot_xi_wedges_line_lags(three, box["xi_mu"], grid, r_bao=5.0)
+    draw(fig)
+    assert len(axs) == 4 and {17.0, 12.0, 22.0} <= set(np.round(verticals(axs[-1], PAIR), 6))
+    np.testing.assert_allclose(axs[-1].get_lines()[2].get_ydata(), three["xi_mu"][2, -1])

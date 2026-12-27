@@ -1,4 +1,4 @@
-"""The figures of the statistics notebooks (00 to 04), in the style of SkewerJAX-core
+"""The figures of the statistics notebooks (00 to 05), in the style of SkewerJAX-core
 (``skewerjax.utils.plotting``: ``use_style``, the palette, the colour maps, the labels, the panel letters), and the
 architecture of this repository (``plot_dag``: ``dag.STATS_DAG``).
 
@@ -45,6 +45,7 @@ from skewerjax.utils.plotting import (  # noqa: F401
 
 from skewerjax_stats.binning import bin_centres, bin_index, hybrid_k_edges  # noqa: F401 (hybrid_k_edges: re-exported)
 from skewerjax_stats.grid3d import MU_WEDGES  # noqa: F401 (MU_WEDGES: re-exported)
+from skewerjax_stats.line_lags import fold_periodic  # noqa: F401 (re-exported)
 from skewerjax_stats.orders import ZERO_ORDER_KEY
 from skewerjax_stats.theory import integral_constraint, pair_imprint
 
@@ -1639,13 +1640,6 @@ def _check_edges(axes: dict, key: str, edges, name: str):
     return e
 
 
-def fold_periodic(x, period: float):
-    """Separations folded into [0, period / 2]: x -> min(x mod P, P - x mod P), P = ``period`` (a separation and its
-    periodic images are one separation: a line-of-sight lag beyond half the period re-enters closer to 0)."""
-    m = np.mod(np.asarray(x, dtype=float), float(period))
-    return np.minimum(m, float(period) - m)
-
-
 def _mark_lines(ax, marks, *, color=None, ls=_MARK["ls"], lw=_MARK["lw"], labels: bool = True, y: float = 0.97):
     """Labelled vertical lines at ``marks`` {label: x}, those inside the current x range of ``ax`` only; the labels
     vertical, at the top. Dash-dot by default: dotted grey is the BAO's alone (``_bao_mark``). Returns {label: x} of the
@@ -2658,6 +2652,172 @@ def line_pairs(line_ids, delta_v, period: float, pairs="all") -> list:
             )
         )
     return out
+
+
+# --------------------------------------------------------------------------- pairs at their true separation (notebook 05)
+def _lag_note(ax, check, *, loc=(0.985, 0.03), wrap: bool = False):
+    """The warnings of ``check_line_separations`` on a figure: a box, bottom right, one line or three (``wrap``); none without
+    a warning."""
+    if check and check.get("note"):
+        note = "! " + check["note"]
+        ax.text(
+            *loc,
+            note.replace(": ", "\n").replace("; ", "\n") if wrap else note,
+            transform=ax.transAxes,
+            ha="right",
+            va="bottom",
+            fontsize=FONT_MIN["annotation"],
+            color=FG,
+            bbox=dict(boxstyle="round,pad=0.35", fc=BG, ec=PALETTE["red"], lw=2.0, alpha=0.9),
+            zorder=20,
+        )
+
+
+def _true_pairs(res) -> list:
+    """The pairs of a ``line_xi1d`` / ``line_xi3d`` result in the order of its ``check``: [dict(ids, separation, folded, color, text)]."""
+    ids = res["line_ids"]
+    return [
+        dict(p, color=pair_color(p["ids"], k), text=line_pair_label(p["ids"], all_ids=ids, math=False))
+        for k, p in enumerate(res["check"]["pairs"])
+    ]
+
+
+def _symlog_xi(ax, linthresh: float, values, room: float = 2.0):
+    """A symmetric logarithmic y axis, linear below ``linthresh``, from just below the least to ``room`` times the largest of
+    ``values``."""
+    v = np.concatenate([np.ravel(x) for x in values])
+    v = v[np.isfinite(v)]
+    ax.set_yscale("symlog", linthresh=linthresh, linscale=0.6)
+    ax.set_ylim(min(-1.5 * linthresh, 1.5 * float(v.min())), room * max(float(v.max()), linthresh))
+    ax.axhline(0.0, color=DIM, lw=1.0, zorder=1)
+
+
+def plot_xi1d_line_lags(res, *, linthresh_frac: float = 0.02, max_lag: float | None = None, figsize=(20, 13)):
+    """xi1D of the total on the lags of the box and of every pair of lines on its own lags (``line_xi1d``; notebook 05).
+
+    (a) The total from 0 to the period (line), its order 2 (autos and crosses, folded; dashed) and what they leave out (dotted), the
+    range up to half the period shaded: what an ordinary figure shows; solid vertical lines at the folded separation of
+    every pair. (b) The cross of every pair, one order, on the period of lags centred on its true separation (vertical
+    lines); its error band if the result has one. Symmetric logarithmic axes, linear below ``linthresh_frac`` of the
+    largest cross. max_lag : the right end of (b) (default 1.15 times the largest separation, at least half the period).
+    The warnings of the box are written on (a). Returns (fig, axs)."""
+    prs, P = _true_pairs(res), res["period"]
+    n, dv = res["lags"].size, res["lags"][1] - res["lags"][0]
+    roll = lambda x: np.roll(x, -(n // 2))  # centred -> lags 0 .. P
+    top = float(np.max(res["crosses"])) if len(prs) else float(np.max(res["total"]))
+    fig, axs = plt.subplots(2, 1, figsize=figsize, constrained_layout=True)
+    x = dv * np.arange(n)
+    axs[0].axvspan(0.0, 0.5 * P, color=DIM, alpha=0.16, lw=0, zorder=0)
+    axs[0].plot(x, roll(res["total"]), color=FG, lw=2.2, label="total")
+    axs[0].plot(x, roll(res["total"] - res["rest"]), color=PALETTE["cyan"], lw=1.8, ls="--", label="order 2: autos + crosses")
+    axs[0].plot(x, roll(res["rest"]), color=PALETTE["yellow"], lw=1.6, ls=":", label="total − order 2")
+    for p in prs:
+        axs[0].axvline(p["folded"], zorder=2, **scale_style("spot", p["color"]))
+    axs[0].set(xlim=(0.0, P), xlabel=LABELS["lag"] + " in the box", ylabel=LABELS["xi"])
+    _symlog_xi(axs[0], linthresh_frac * top, [res["total"], res["rest"]], room=6.0)
+    _legend(axs[0], loc="upper right", fontsize=FONT_MIN["legend"])
+    _lag_note(axs[0], res["check"])
+
+    for k, p in enumerate(prs):
+        axs[1].plot(res["pair_lags"][k], res["crosses"][k], color=p["color"], lw=2.0, label=p["text"])
+        if "crosses_err" in res:
+            y, e = res["crosses"][k], res["crosses_err"][k]
+            axs[1].fill_between(res["pair_lags"][k], y - e, y + e, color=p["color"], alpha=0.25, lw=0)
+        axs[1].axvline(p["separation"], zorder=2, **scale_style("plus", p["color"]))
+    far = max([p["separation"] for p in prs], default=0.0)
+    axs[1].set(
+        xlim=(0.0, max_lag or max(1.15 * far, 0.5 * P)), xlabel=LABELS["lag"] + " (true)", ylabel=r"$\xi_{\rm 1D}$, each pair"
+    )
+    if prs:
+        _symlog_xi(axs[1], linthresh_frac * top, [res["crosses"]], room=12.0)
+        _legend(axs[1], loc="upper right", fontsize=FONT_MIN["legend"], ncol=3)
+    return fig, axs
+
+
+def plot_xi_map_line_lags(res, periodic, grid, *, linthresh_frac: float = 0.02, max_rpar: float | None = None, figsize=(17, 14)):
+    """The (r_perp, r_par) plane: xi of the total on the separations of the box, and its order 2 on the true ones (notebook 05).
+
+    res : ``line_xi3d``; periodic : (n_par, n_perp) the ordinary map of the total (``measure_lattice(...)["xi_map"]``) on ``grid``.
+    One symmetric logarithmic colour scale, linear below ``linthresh_frac`` of the largest cross at r_perp = 0. The
+    marks on the left edge: the folded (left) and the true (right) separation of each pair, in its colour. Both panels have
+    one scale of r_par; the box ends at the dash-dotted line, and what it does not cover is left blank. The warnings of the box are written on the left panel. Returns (fig, axs)."""
+    prs, u = _true_pairs(res), res["kms_per_cMpc"]
+    L_half = 0.5 * res["period"] / u
+    n_auto = len(res["line_ids"])
+    top = float(np.nanmax(res["xi_map"][n_auto:, :, 0])) if prs else float(np.nanmax(res["xi_map"][:, 1:, 0]))
+    far = max([p["separation"] / u for p in prs], default=0.0)
+    y1 = float(max_rpar or max(1.12 * far, L_half))
+    norm = mpl.colors.SymLogNorm(linthresh_frac * top, linscale=0.6, vmin=-top, vmax=top)
+    cmap = plt.get_cmap(CMAPS["diverging"])
+    fig, axs = plt.subplots(1, 2, figsize=figsize, sharey=True, constrained_layout=True)
+    dy = res["rpar"][1] - res["rpar"][0]
+    edges = np.r_[0.0, res["rpar"][:-1] + 0.5 * dy, res["rpar"][-1]]
+    axs[0].pcolormesh(grid.rperp_edges, grid.rpar_edges, np.ma.masked_invalid(periodic), norm=norm, cmap=cmap, rasterized=True)
+    im = axs[1].pcolormesh(
+        res["rperp_edges"], edges, np.ma.masked_invalid(res["xi_map_order2"]), norm=norm, cmap=cmap, rasterized=True
+    )
+    for a, key in zip(axs, ("folded", "separation")):
+        x1 = float(res["rperp_edges"][-1])
+        a.set(xlim=(0.0, x1), ylim=(0.0, y1), xlabel=r"$r_\perp$ [cMpc]")
+        for p in prs:
+            a.plot([0.0, 0.1 * x1], [p[key] / u] * 2, color=p["color"], lw=3.5, zorder=5, path_effects=_halo())
+    axs[0].axhline(L_half, color=DIM, lw=1.4, ls="-.")
+    axs[0].set_ylabel(r"$r_\parallel$ [cMpc]")
+    axs[0].set_title("the total, separations of the box")
+    axs[1].set_title("order 2, true separations")
+    if prs:
+        h = [mpl.lines.Line2D([], [], color=p["color"], lw=3.5) for p in prs]
+        _legend(axs[0], h, [p["text"] for p in prs], loc="upper right", fontsize=FONT_MIN["legend"])
+    above = y1 > 1.3 * L_half  # room for the note over the last separation of the box
+    _lag_note(axs[0], res["check"], loc=(0.97, 1.05 * L_half / y1) if above else (0.97, 0.03), wrap=True)
+    fig.colorbar(im, ax=axs, label=r"$\xi(r_\perp, r_\parallel)$", extend="max")
+    return fig, axs
+
+
+def plot_xi_wedges_line_lags(
+    res, periodic=None, grid=None, *, linthresh_frac: float = 0.02, r_bao: float | None = None, figsize=None
+):
+    """xi in the wedges of mu of every pair of lines, r and mu of the true separation (``line_xi3d``; notebook 05): one panel per
+    wedge, the pairs in their colours (what each adds to the total, both orders), their order 2 with the autos in the
+    foreground colour, and dashed vertical lines at the true separations (r_perp = 0) in the last wedge. A curve stops where the
+    box no longer covers its bins. periodic, grid : optionally the ordinary ``xi_mu`` of the total (``measure_lattice``) and its
+    grid, grey dots. r_bao [cMpc] : dotted lines at |D - r_bao| and D + r_bao too, for r_bao up to half the box. Returns (fig, axs)."""
+    prs, u, e = _true_pairs(res), res["kms_per_cMpc"], res["mu_edges"]
+    n_auto, n_mu = len(res["line_ids"]), e.size - 1
+    fig, axs = plt.subplots(n_mu, 1, figsize=figsize or (20, 5.2 * n_mu), sharex=True, constrained_layout=True, squeeze=False)
+    axs = axs[:, 0]
+    crosses = res["xi_mu"][n_auto:]
+    far = max([p["separation"] / u for p in prs], default=0.0)
+    top = float(np.nanmax(crosses[:, -1])) if prs else float(np.nanmax(res["xi_mu"][:, -1, 1:]))  # one linear range for all
+    for w, ax in enumerate(axs):
+        r = res["r_mu"][w]
+        if periodic is not None:
+            ax.plot(
+                grid.r_mu[w],
+                periodic[w],
+                ls="none",
+                marker="o",
+                ms=5,
+                color=PALETTE["grey"],
+                label="total, separations of the box",
+            )
+        ax.plot(r, res["xi_mu_order2"][w], color=FG, lw=2.6, alpha=0.8, label="order 2, true separations")
+        for k, p in enumerate(prs):
+            ax.plot(r, crosses[k, w], color=p["color"], lw=2.0, label=p["text"])
+            if w == n_mu - 1:
+                ax.axvline(p["separation"] / u, zorder=2, **scale_style("plus", p["color"]))
+                if r_bao is not None and r_bao <= 0.5 * res["period"] / u:
+                    for x in (abs(p["separation"] / u - r_bao), p["separation"] / u + r_bao):
+                        ax.axvline(x, zorder=2, **scale_style("minus", p["color"]))
+        ax.set_title(
+            rf"${e[w]:.2g} \leq \mu < {e[w + 1]:.2g}$" if w < n_mu - 1 else rf"${e[w]:.2g} \leq \mu \leq {e[w + 1]:.2g}$"
+        )
+        ax.set(ylabel=r"$\xi(r, \mu)$", xlim=(0.0, max(1.12 * far, 0.5 * res["period"] / u)))
+        _symlog_xi(ax, linthresh_frac * top, [res["xi_mu_order2"][w], crosses[:, w]])
+    axs[-1].set_xlabel(r"$r$ [cMpc]")
+    _legend(axs[0], loc="upper right", fontsize=FONT_MIN["legend"], ncol=2)
+    _lag_note(axs[-1], res["check"])
+    return fig, axs
 
 
 def comoving_axis(ax, kms_per_cMpc: float, kind: str = "r", *, side: str = "top", label: str | None = None):

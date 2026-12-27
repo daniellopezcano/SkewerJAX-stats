@@ -34,6 +34,9 @@ notebooks compare with, ``plotting`` the figures of the notebooks, ``dag`` the p
 * ``grid3d``: P and xi of a periodic 3D field on its grid, isotropic, in the (par, perp) plane and in wedges of mu, with
   exact expectations and covariance (``GridStatistics3D``, ``MU_WEDGES``), and the full-coverage limits of every figure
   that shades them (``coverage_limits``, ``GridStatistics3D.limits``);
+* ``line_lags``: xi of pairs of lines at their true separation in a periodic box, opt-in (``line_xi1d``, ``line_xi3d``,
+  ``true_lags``, ``folded_lags``), and the check that warns where the box shows them elsewhere (``check_line_separations``,
+  ``LineSeparationWarning``, ``fold_periodic``; ``docs/line_lags.md``, notebook 05);
 * ``theory``: the mean of xi over the box, the term of the k = 0 mode (``integral_constraint``), and the positions of the
   BAO maxima in k (``bao_maxima``), and the Fourier imprint of the separation of two lines (``pair_imprint``);
 * ``linear_theory``: the linear matter power spectrum of a cosmology from CLASS (``linear_power``, ``class_parameters``, ``linear_power_on_grid``: binned like a grid's P;
@@ -44,7 +47,7 @@ notebooks compare with, ``plotting`` the figures of the notebooks, ``dag`` the p
 * ``contaminants``: the P1D metal-contamination models (McDonald et al.; Ma et al.) and their fits.
 * ``reference_data``: the DESI DR1 P1D (``P1D_DESI_DR1``, ``nearest_reference``), ForestFlow's P_3D / P_lin in mu
   wedges (``P3D_PLIN_FORESTFLOW``) and the DESI DR1 mean flux of Lya and Si III (``MEAN_FLUX_DESI_DR1``,
-  ``mean_flux_desi_dr1``); ``plotting``: the figures of the notebooks (00 to 04), in the style of SkewerJAX-core; ``dag``: ``STATS_DAG``.
+  ``mean_flux_desi_dr1``); ``plotting``: the figures of the notebooks (00 to 05), in the style of SkewerJAX-core; ``dag``: ``STATS_DAG``.
 """
 
 from skewerjax_stats import (
@@ -56,6 +59,7 @@ from skewerjax_stats import (
     fourier,
     grid3d,
     lattice,
+    line_lags,
     linear_theory,
     mesh,
     orders,
@@ -108,6 +112,16 @@ from skewerjax_stats.lattice import (
     on_points,
     skewer_p1d,
     skewer_xi1d,
+)
+from skewerjax_stats.line_lags import (
+    LAG_MODES,
+    LineSeparationWarning,
+    check_line_separations,
+    fold_periodic,
+    folded_lags,
+    line_xi1d,
+    line_xi3d,
+    true_lags,
 )
 from skewerjax_stats.linear_theory import class_parameters, linear_power, linear_power_on_grid
 from skewerjax_stats.mesh import (
@@ -162,6 +176,14 @@ __all__ = [
     "skewer_p1d",
     "skewer_xi1d",
     "lattice_grid",
+    "line_xi1d",
+    "line_xi3d",
+    "true_lags",
+    "folded_lags",
+    "check_line_separations",
+    "LineSeparationWarning",
+    "fold_periodic",
+    "LAG_MODES",
     "lattice_limits",
     "on_lattice",
     "measure_lattice",

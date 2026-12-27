@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Pairs of lines at their true separation in a periodic box**, opt-in (`line_lags`; `docs/line_lags.md`; notebook 05): xi1D
+  (`line_xi1d`) and xi in 3D, map, |r| and wedges of mu (`line_xi3d`), each pair on the period of signed lags centred on the
+  separation D of its lines, in place of the folded |D - V round(D / V)|, also for D beyond the period V; `true_lags`, `folded_lags`
+  for any signed cross. `check_line_separations` lists where the box puts each pair and warns (`LineSeparationWarning`) of
+  pairs folded, on both sides of V / 2, beyond V, or brought together by the folding. Figures: `plot_xi1d_line_lags`,
+  `plot_xi_map_line_lags`, `plot_xi_wedges_line_lags`. No existing function, default or number changes; tau, P1D and P3D
+  neither. `fold_periodic` now lives in `line_lags` (still importable from `plotting`).
+- Notebook 05, `05_line_lags_periodic_box`: the ways of placing the lines (own axes; the reference axis, without and with the wrap)
+  and of reading their correlations, compared on one toy box. Notebooks 02 and 04 point to it.
 - The notebooks write every figure to `notebooks/figures/<notebook>/<section>_<what it shows>.png` (ignored by git):
   `plotting.figure_saver`, called before each `plt.show()`. The figures of `plot_p1d_terms_reference` are labelled by
   their order (`fig.get_label()`: "order2").

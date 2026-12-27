@@ -2,7 +2,7 @@
 #
 #   * the suite in float32 and float64 (CPU), and tests/check.py with the TNG50-4 snapshot;
 #   * the GPU test and tests/check.py on the GPU;
-#   * optionally, every notebook run headless (00 to 04; 00 and 03 read TNG50-4, 04 TNG50-2).
+#   * optionally, every notebook run headless (00 to 05; 00 and 03 read TNG50-4, 04 TNG50-2).
 #
 # It runs on demand only (Actions > "full checks" > Run workflow, or `gh workflow run full.yml`), on a self-hosted
 # runner with the labels below, an NVIDIA GPU, the snapshots in the folder of the repository variable SKEWERJAX_DATA
